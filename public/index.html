@@ -101,14 +101,14 @@
       <section class="card">
         <h3 style="margin:0 0 12px">Advance Report</h3>
         <div class="tabs">
-          <button class="tab" data-mode="day">Day</button>
-          <button class="tab on" data-mode="month">Month</button>
+          <button class="tab on" data-mode="day">Day</button>
+          <button class="tab" data-mode="month">Month</button>
           <button class="tab" data-mode="year">Year</button>
           <span style="flex:1"></span>
-          <label id="pickDay" hidden>Date <input type="date" id="dDay" value="2025-04-23" /></label>
-          <label id="pickMonth">Month <input type="month" id="dMonth" value="2025-04" /></label>
+          <label id="pickDay">Date <input type="date" id="dDay" /></label>
+          <label id="pickMonth" hidden>Month <input type="month" id="dMonth" /></label>
           <label id="pickYear" hidden>Year
-            <select id="dYear"><option>2023</option><option>2024</option><option selected>2025</option><option>2026</option></select>
+            <select id="dYear"><option>2023</option><option>2024</option><option>2025</option><option>2026</option></select>
           </label>
           <button class="go" id="go">Show</button>
         </div>
@@ -125,7 +125,7 @@
 
         <div class="tablewrap">
           <table>
-            <thead><tr><th id="thPeriod">Date</th><th>Used water (KL)</th><th>Avg flow (m³/h)</th><th>Meter reading (KL)</th><th>Status</th></tr></thead>
+            <thead><tr><th id="thPeriod">Date</th><th>Used water (KL)</th><th>Avg flow (m³/h)</th><th>Meter reading (KL)</th></tr></thead>
             <tbody id="tbody"></tbody>
           </table>
         </div>
@@ -173,8 +173,16 @@
   }
 
   // ---------- Reports ----------
-  let mode = "month";
+  let mode = "day";
   let chart;
+
+  // Open the report on today's date (India time, same as the API).
+  const TODAY = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const YEAR = TODAY.slice(0, 4);
+  if (![...$("dYear").options].some((o) => o.value === YEAR)) $("dYear").add(new Option(YEAR));
+  $("dDay").value = TODAY;
+  $("dMonth").value = TODAY.slice(0, 7);
+  $("dYear").value = YEAR;
 
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
     mode = b.dataset.mode;
@@ -204,7 +212,9 @@
   }
 
   async function loadReport() {
-    const { from, to } = period();
+    let { from, to } = period();
+    // Do not list days that have not happened yet.
+    if (from <= TODAY && to > TODAY) to = TODAY;
     $("msg").textContent = "Loading…";
     try {
       const data = await api(`/api/telemetry-range?from=${from}&to=${to}`);
@@ -274,7 +284,7 @@
   function drawTable(rows) {
     $("tbody").innerHTML = rows.map((r) => `
       <tr class="${r.status === "RECORDED" ? "" : "zero"}">
-        <td>${r.label}</td><td>${f(r.kl)}</td><td>${f(r.flow, 3)}</td><td>${f(r.total)}</td><td>${r.status}</td>
+        <td>${r.label}</td><td>${f(r.kl)}</td><td>${f(r.flow, 3)}</td><td>${f(r.total)}</td>
       </tr>`).join("");
   }
 
