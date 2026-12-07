@@ -1,0 +1,15 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+  # No build step needed: static files + functions are deployed as-is.
+  command = ""
+
+[functions]
+  node_bundler = "esbuild"
+
+# /api/telemetry        -> /.netlify/functions/telemetry
+# /api/telemetry-range  -> /.netlify/functions/telemetry-range
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200

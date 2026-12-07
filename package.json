@@ -1,0 +1,14 @@
+{
+  "name": "flow-meter-telemetry-demo",
+  "version": "1.0.0",
+  "description": "Public demo dashboard for a flow meter telemetry concept. ALL DATA IS SIMULATED.",
+  "private": true,
+  "scripts": {
+    "generate": "node generate.js",
+    "dev": "npx netlify-cli dev"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
