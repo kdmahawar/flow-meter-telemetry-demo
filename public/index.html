@@ -74,9 +74,7 @@
         <div class="card info">
           <h2>DEMO-FM-01</h2>          <p>Meter reading: <b id="iTotal">–</b> KL</p>
           <p>Last update: <b id="iDate">–</b></p>
-          <p>Today used water: <b id="iToday">–</b> KL</p>
-          <p>Status: <b id="iStatus">–</b></p>
-        </div>
+          <p>Today used water: <b id="iToday">–</b> KL</p>        </div>
 
         <div class="card tile">
           <h3>Final Totalizer</h3>
@@ -156,12 +154,10 @@
       const total = r.meter_reading;
       $("iTotal").textContent = f(total);
       $("iDate").textContent = r.date;
-      $("iToday").textContent = f(r.used_kl);
-      $("iStatus").textContent = r.status;
-      $("lcd").textContent = total.toFixed(2).padStart(10, "0");
+      $("iToday").textContent = f(r.used_kl);      $("lcd").textContent = total.toFixed(2).padStart(10, "0");
       setGauge(r.avg_flow_m3h);
     } catch (e) {
-      $("iStatus").textContent = "Error: " + e.message;
+      $("iDate").textContent = "Error: " + e.message;
     }
   }
 
