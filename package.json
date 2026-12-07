@@ -1,10 +1,9 @@
 {
   "name": "flow-meter-telemetry-demo",
   "version": "1.0.0",
-  "description": "Public demo dashboard for a flow meter telemetry concept. ALL DATA IS SIMULATED.",
+  "description": "Flow meter dashboard (Netlify) showing daily readings from an uploaded Excel register.",
   "private": true,
   "scripts": {
-    "generate": "node generate.js",
     "dev": "npx netlify-cli dev"
   },
   "engines": {

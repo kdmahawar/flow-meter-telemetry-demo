@@ -3,155 +3,290 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Flow Meter Telemetry — Demo (Simulated Data)</title>
+  <title>FlowWatch — Flow Meter Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    :root { --bg:#f5f7fa; --card:#fff; --ink:#1d2733; --muted:#66727f; --accent:#0b6bcb; --warn:#b26a00; --warnbg:#fff4e0; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
-    header { padding:20px 24px 8px; }
-    h1 { margin:0 0 6px; font-size:1.4rem; }
-    main { max-width:960px; margin:0 auto; padding:8px 16px 40px; display:grid; gap:16px; }
-    .card { background:var(--card); border-radius:12px; padding:18px 20px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-    .badge { display:inline-block; background:var(--warnbg); color:var(--warn); border:1px solid #f0c27a;
-             border-radius:999px; padding:4px 12px; font-size:.82rem; font-weight:600; }
-    .live { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; margin-top:12px; }
-    .metric .v { font-size:2rem; font-weight:700; }
-    .metric .k { color:var(--muted); font-size:.85rem; }
-    .status { font-family: ui-monospace, Menlo, monospace; font-size:.85rem; color:var(--muted); }
-    .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
-    label { font-size:.85rem; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
-    input, button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid #cfd6de; }
-    button { background:var(--accent); color:#fff; border:none; cursor:pointer; padding:9px 18px; }
-    button:disabled { opacity:.6; cursor:wait; }
-    #msg { font-size:.85rem; color:var(--muted); margin-top:8px; min-height:1.2em; }
-    footer { text-align:center; color:var(--muted); font-size:.8rem; padding-bottom:24px; }
+    :root {
+      --bg:#eef2f6; --side:#14213d; --side2:#1d2d50; --card:#fff; --ink:#1b2430; --muted:#6b7684;
+      --brand:#0f766e; --brand2:#14b8a6; --warn:#b45309; --warnbg:#fff7e6; --line:#dde3ea;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    .app { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+    aside { background:var(--side); color:#cbd5e1; padding:18px 0; }
+    .logo { color:#fff; font-weight:800; font-size:1.15rem; padding:0 18px 18px; border-bottom:1px solid var(--side2); }
+    .logo small { display:block; font-weight:500; font-size:.72rem; color:#94a3b8; margin-top:2px; }
+    nav a { display:block; padding:11px 18px; color:#cbd5e1; text-decoration:none; font-size:.92rem; cursor:pointer; }
+    nav a.active, nav a:hover { background:var(--side2); color:#fff; border-left:3px solid var(--brand2); }
+    .topbar { background:#fff; padding:12px 22px; display:flex; justify-content:space-between; align-items:center;
+              border-bottom:1px solid var(--line); gap:10px; flex-wrap:wrap; }
+    .topbar h1 { margin:0; font-size:1.2rem; }
+    .badge { background:var(--warnbg); color:var(--warn); border:1px solid #f5c77e; border-radius:999px;
+             padding:4px 12px; font-size:.8rem; font-weight:600; white-space:nowrap; }
+    main { padding:20px 22px 40px; display:grid; gap:18px; }
+    .row { display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:18px; }
+    .card { background:var(--card); border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+    .info { background:linear-gradient(135deg,var(--brand),#115e59); color:#e6fffb; }
+    .info h2 { margin:0 0 6px; font-size:1.5rem; color:#fff; letter-spacing:.5px; }
+    .info p { margin:6px 0; font-size:.92rem; }
+    .info b { color:#fff; }
+    .tile { text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+    .tile h3 { margin:0; font-size:1rem; }
+    .lcd { font-family:"Courier New",ui-monospace,monospace; font-size:1.9rem; font-weight:700; background:#0b1d17;
+           color:#5eead4; padding:10px 18px; border-radius:10px; letter-spacing:2px; box-shadow:inset 0 0 12px rgba(0,0,0,.6); min-width:190px; }
+    .unit { color:var(--muted); font-size:.85rem; }
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+    .tab { background:#e2e8f0; color:var(--ink); border:none; border-radius:8px; padding:8px 18px; cursor:pointer; font:inherit; }
+    .tab.on { background:var(--brand); color:#fff; }
+    label { font-size:.82rem; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+    input, select, .go { font:inherit; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1; }
+    .go { background:var(--brand); color:#fff; border:none; cursor:pointer; padding:8px 18px; }
+    .summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:14px; }
+    .sum { background:#f1f5f9; border-radius:10px; padding:10px 12px; }
+    .sum .k { font-size:.75rem; color:var(--muted); }
+    .sum .v { font-size:1.15rem; font-weight:700; }
+    table { width:100%; border-collapse:collapse; font-size:.85rem; margin-top:12px; }
+    th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    th { background:#f8fafc; position:sticky; top:0; }
+    .tablewrap { max-height:280px; overflow:auto; border:1px solid var(--line); border-radius:10px; }
+    .muted { color:var(--muted); font-size:.82rem; }
+    .zero { color:var(--warn); }
+    @media (max-width:900px) { .app { grid-template-columns:1fr; } aside { display:none; } .row { grid-template-columns:1fr; }
+      .summary { grid-template-columns:repeat(2,1fr); } }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Flow Meter Telemetry — Demo Dashboard</h1>
-    <!-- Always-visible honesty badge -->
-    <span class="badge">⚠ Simulated data — no physical sensor attached.</span>
-  </header>
+<div class="app">
+  <aside>
+    <div class="logo">💧 FlowWatch<small>Telemetry prototype</small></div>
+    <nav>
+      <a class="active">Dashboard</a>
+      <a href="/api/telemetry" target="_blank">API: today</a>
+      <a href="/api/telemetry-range?from=2025-04-01&to=2025-04-30" target="_blank">API: range</a>
+    </nav>
+  </aside>
 
-  <main>
-    <!-- Live reading card -->
-    <section class="card">
-      <h2 style="margin:0;font-size:1.05rem">Live reading <span class="status" id="liveDate"></span></h2>
-      <div class="live">
-        <div class="metric"><div class="v" id="liveFlow">–</div><div class="k">Flow rate (L/min)</div></div>
-        <div class="metric"><div class="v" id="liveTotal">–</div><div class="k">Total volume (L)</div></div>
-        <span class="badge">SIMULATED</span>
-      </div>
-      <div class="status" id="liveStatus" style="margin-top:10px"></div>
-    </section>
+  <div>
+    <div class="topbar">
+      <h1>Dashboard <span class="muted">Demo Meter DEMO-FM-01</span></h1>
+      <span class="badge">ⓘ Data from uploaded Excel register — not live sensor telemetry</span>
+    </div>
 
-    <!-- Date range chart -->
-    <section class="card">
-      <h2 style="margin:0 0 12px;font-size:1.05rem">Flow rate over time</h2>
-      <div class="controls">
-        <label>From <input type="date" id="from" value="2024-11-01" /></label>
-        <label>To <input type="date" id="to" value="2025-01-31" /></label>
-        <button id="load">Load</button>
-      </div>
-      <div id="msg"></div>
-      <div style="position:relative;height:340px;margin-top:8px"><canvas id="chart"></canvas></div>
-      <p class="status" style="margin-bottom:0">
-        2023-01-01 → 2024-12-31: stored simulated dataset. After 2024-12-31: zero (SIMULATED_NO_SENSOR).
-      </p>
-    </section>
-  </main>
+    <main>
+      <!-- ===== Top row: info card + totalizer + flow gauge ===== -->
+      <section class="row">
+        <div class="card info">
+          <h2>DEMO-FM-01</h2>
+          <p>Source: Meter_Reading_KL_1.xlsx</p>
+          <p>Meter reading: <b id="iTotal">–</b> KL</p>
+          <p>Last update: <b id="iDate">–</b></p>
+          <p>Today used water: <b id="iToday">–</b> KL</p>
+          <p>Status: <b id="iStatus">–</b></p>
+        </div>
 
-  <footer>Prototype only. All values are simulated reference data.</footer>
+        <div class="card tile">
+          <h3>Final Totalizer</h3>
+          <div class="lcd" id="lcd">--------</div>
+          <span class="unit">KL (cumulative)</span>
+        </div>
 
-  <script>
-    // ---- Helpers --------------------------------------------------------
-    const $ = (id) => document.getElementById(id);
-    const fmt = (n) => Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+        <div class="card tile">
+          <h3>Flow Rate</h3>
+          <!-- Simple SVG half-circle gauge, 0–10 m³/h (daily average) -->
+          <svg viewBox="0 0 200 120" width="210" aria-label="Flow rate gauge">
+            <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+            <path id="gArc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#14b8a6" stroke-width="16"
+                  stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+            <text x="100" y="92" text-anchor="middle" font-size="26" font-weight="700" fill="#1b2430" id="gVal">0</text>
+            <text x="100" y="112" text-anchor="middle" font-size="11" fill="#6b7684">m³/h (daily avg)</text>
+          </svg>
+        </div>
+      </section>
 
-    // ---- Live reading: GET /api/telemetry (server defaults to today, UTC) ----
-    async function loadLive() {
-      try {
-        const res = await fetch("/api/telemetry");
-        const r = await res.json();
-        if (!res.ok) throw new Error(r.error || res.status);
-        $("liveDate").textContent = "· " + r.date + " (UTC)";
-        $("liveFlow").textContent = fmt(r.flow_rate);
-        $("liveTotal").textContent = fmt(r.total_volume);
-        $("liveStatus").textContent = "status: " + r.status + " · label: " + r.label;
-      } catch (e) {
-        $("liveStatus").textContent = "Could not load live reading: " + e.message;
-      }
+      <!-- ===== Reports: Day / Month / Year ===== -->
+      <section class="card">
+        <h3 style="margin:0 0 12px">Advance Report</h3>
+        <div class="tabs">
+          <button class="tab" data-mode="day">Day</button>
+          <button class="tab on" data-mode="month">Month</button>
+          <button class="tab" data-mode="year">Year</button>
+          <span style="flex:1"></span>
+          <label id="pickDay" hidden>Date <input type="date" id="dDay" value="2025-04-23" /></label>
+          <label id="pickMonth">Month <input type="month" id="dMonth" value="2025-04" /></label>
+          <label id="pickYear" hidden>Year
+            <select id="dYear"><option>2023</option><option>2024</option><option selected>2025</option><option>2026</option></select>
+          </label>
+          <button class="go" id="go">Show</button>
+        </div>
+
+        <div class="summary">
+          <div class="sum"><div class="k">Total used</div><div class="v" id="sTotal">–</div></div>
+          <div class="sum"><div class="k">Average per day</div><div class="v" id="sAvg">–</div></div>
+          <div class="sum"><div class="k">Peak day</div><div class="v" id="sPeak">–</div></div>
+          <div class="sum"><div class="k">Avg flow rate</div><div class="v" id="sFlow">–</div></div>
+        </div>
+
+        <div style="position:relative;height:300px;margin-top:14px"><canvas id="chart"></canvas></div>
+        <p class="muted" id="msg"></p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th id="thPeriod">Date</th><th>Used water (KL)</th><th>Avg flow (m³/h)</th><th>Meter reading (KL)</th><th>Status</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="muted">Data: daily register from Meter_Reading_KL_1.xlsx (2023-01-01 to 2026-12-07). Flow rate = that day's KL ÷ 24 (daily average), not an instantaneous reading.</p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  // ---------- Helpers ----------
+  // API gives: meter_reading (cumulative KL), used_kl (KL that day), avg_flow_m3h (used_kl / 24).
+  const $ = (id) => document.getElementById(id);
+  const HAS_DATA = ["RECORDED", "RECORDED_ZERO_USE"];
+  const f = (n, d = 2) => Number(n).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  async function api(path) {
+    const res = await fetch(path);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.status);
+    return data;
+  }
+
+  // ---------- Top cards: today's reading ----------
+  async function loadLive() {
+    try {
+      const r = await api("/api/telemetry");
+      const total = r.meter_reading;
+      $("iTotal").textContent = f(total);
+      $("iDate").textContent = r.date;
+      $("iToday").textContent = f(r.used_kl);
+      $("iStatus").textContent = r.status;
+      $("lcd").textContent = total.toFixed(2).padStart(10, "0");
+      setGauge(r.avg_flow_m3h);
+    } catch (e) {
+      $("iStatus").textContent = "Error: " + e.message;
     }
+  }
 
-    // ---- Range chart: GET /api/telemetry-range?from=&to= ----------------
-    let chart;
-    async function loadRange() {
-      const from = $("from").value, to = $("to").value;
-      if (!from || !to) { $("msg").textContent = "Pick both dates."; return; }
-      $("load").disabled = true;
-      $("msg").textContent = "Loading…";
-      try {
-        const res = await fetch(`/api/telemetry-range?from=${from}&to=${to}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || res.status);
+  // Gauge range 0–10 m³/h (≈170 KL/day ≈ 7 m³/h).
+  function setGauge(v) {
+    const frac = Math.max(0, Math.min(1, v / 10));
+    $("gArc").setAttribute("stroke-dashoffset", (251.3 * (1 - frac)).toFixed(1));
+    $("gVal").textContent = f(v, 3);
+  }
 
-        const labels = data.readings.map((r) => r.date);
-        const values = data.readings.map((r) => r.flow_rate);
-        const zeroDays = data.readings.filter((r) => r.status !== "HISTORICAL_SIMULATED").length;
+  // ---------- Reports ----------
+  let mode = "month";
+  let chart;
 
-        // Points from the stored dataset are blue; zero / no-sensor points are amber.
-        const pointColors = data.readings.map((r) =>
-          r.status === "HISTORICAL_SIMULATED" ? "#0b6bcb" : "#e09400");
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+    $("pickDay").hidden = mode !== "day";
+    $("pickMonth").hidden = mode !== "month";
+    $("pickYear").hidden = mode !== "year";
+    loadReport();
+  }));
+  $("go").addEventListener("click", loadReport);
 
-        if (chart) chart.destroy();
-        chart = new Chart($("chart"), {
-          type: "line",
-          data: {
-            labels,
-            datasets: [{
-              label: "Flow rate (L/min) — SIMULATED",
-              data: values,
-              borderColor: "#0b6bcb",
-              backgroundColor: "rgba(11,107,203,.08)",
-              pointBackgroundColor: pointColors,
-              pointRadius: labels.length > 120 ? 0 : 2,
-              borderWidth: 1.5,
-              fill: true,
-              tension: 0.2,
-            }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: "index", intersect: false },
-            scales: {
-              y: { beginAtZero: true, title: { display: true, text: "L/min" } },
-              x: { ticks: { maxTicksLimit: 10 } },
-            },
-            plugins: {
-              tooltip: {
-                callbacks: {
-                  afterLabel: (ctx) => "status: " + data.readings[ctx.dataIndex].status,
-                },
-              },
-            },
-          },
-        });
-
-        $("msg").textContent = `${data.count} days loaded` +
-          (zeroDays ? ` · ${zeroDays} day(s) with zero reading (no sensor / outside dataset)` : "");
-      } catch (e) {
-        $("msg").textContent = "Error: " + e.message;
-      } finally {
-        $("load").disabled = false;
-      }
+  // Work out the from/to dates for the selected period.
+  function period() {
+    if (mode === "day") {
+      // Show the 7 days ending on the chosen date, so the chart has context.
+      const to = $("dDay").value;
+      const d = new Date(to + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 6);
+      return { from: d.toISOString().slice(0, 10), to };
     }
+    if (mode === "month") {
+      const [y, m] = $("dMonth").value.split("-").map(Number);
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      return { from: `${y}-${String(m).padStart(2, "0")}-01`, to: `${y}-${String(m).padStart(2, "0")}-${last}` };
+    }
+    const y = $("dYear").value;
+    return { from: `${y}-01-01`, to: `${y}-12-31` };
+  }
 
-    $("load").addEventListener("click", loadRange);
-    loadLive();
-    loadRange();
-  </script>
+  async function loadReport() {
+    const { from, to } = period();
+    $("msg").textContent = "Loading…";
+    try {
+      const data = await api(`/api/telemetry-range?from=${from}&to=${to}`);
+      let rows;
+
+      if (mode === "year") {
+        // Group days into months.
+        const byMonth = {};
+        for (const r of data.readings) {
+          const k = r.date.slice(0, 7);
+          (byMonth[k] ||= { label: k, kl: 0, flowSum: 0, n: 0, total: 0, status: r.status });
+          const g = byMonth[k];
+          g.kl += r.used_kl; g.flowSum += r.avg_flow_m3h; g.n++;
+          g.total = r.meter_reading || g.total;
+          if (!HAS_DATA.includes(r.status)) g.status = r.status;
+          else if (g.status !== "RECORDED" && r.status === "RECORDED") g.status = "RECORDED";
+        }
+        rows = Object.values(byMonth).map((g) => ({ label: g.label, kl: g.kl, flow: g.flowSum / g.n, total: g.total, status: g.status }));
+        $("thPeriod").textContent = "Month";
+      } else {
+        rows = data.readings.map((r) => ({
+          label: r.date, kl: r.used_kl, flow: r.avg_flow_m3h, total: r.meter_reading, status: r.status,
+        }));
+        $("thPeriod").textContent = "Date";
+      }
+
+      // Summary numbers (based on days, not months).
+      const days = data.readings;
+      const totalKL = days.reduce((s, r) => s + r.used_kl, 0);
+      const peak = days.reduce((a, r) => (r.used_kl > a.used_kl ? r : a), days[0]);
+      $("sTotal").textContent = f(totalKL) + " KL";
+      $("sAvg").textContent = f(totalKL / days.length) + " KL";
+      $("sPeak").textContent = peak && peak.used_kl > 0 ? `${f(peak.used_kl)} KL (${peak.date})` : "–";
+      $("sFlow").textContent = f(days.reduce((s, r) => s + r.avg_flow_m3h, 0) / days.length, 3) + " m³/h";
+
+      drawChart(rows);
+      drawTable(rows);
+
+      const zero = days.filter((r) => r.status !== "RECORDED").length;
+      $("msg").textContent = `${days.length} day(s) · ${from} to ${to}` + (zero ? ` · ${zero} day(s) with zero use or no record` : "");
+    } catch (e) {
+      $("msg").textContent = "Error: " + e.message;
+    }
+  }
+
+  function drawChart(rows) {
+    if (chart) chart.destroy();
+    chart = new Chart($("chart"), {
+      type: "bar",
+      data: {
+        labels: rows.map((r) => r.label),
+        datasets: [{
+          label: "Used water (KL)",
+          data: rows.map((r) => +r.kl.toFixed(2)),
+          backgroundColor: rows.map((r) => (r.status === "RECORDED" ? "#14b8a6" : "#f59e0b")),
+          borderRadius: 4,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, title: { display: true, text: "KL" } }, x: { ticks: { maxTicksLimit: 12 } } },
+        plugins: { tooltip: { callbacks: { afterLabel: (c) => "status: " + rows[c.dataIndex].status } } },
+      },
+    });
+  }
+
+  function drawTable(rows) {
+    $("tbody").innerHTML = rows.map((r) => `
+      <tr class="${r.status === "RECORDED" ? "" : "zero"}">
+        <td>${r.label}</td><td>${f(r.kl)}</td><td>${f(r.flow, 3)}</td><td>${f(r.total)}</td><td>${r.status}</td>
+      </tr>`).join("");
+  }
+
+  loadLive();
+  loadReport();
+</script>
 </body>
 </html>

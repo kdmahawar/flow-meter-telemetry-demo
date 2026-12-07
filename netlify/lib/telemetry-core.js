@@ -1,27 +1,33 @@
 /**
  * Shared logic for both telemetry functions.
- * ALL DATA IS SIMULATED. No physical sensor is attached.
+ *
+ * Data source: public/data/historical.json, converted from Meter_Reading_KL.xlsx
+ * (daily meter reading register). This is NOT live sensor telemetry.
  *
  * Rules:
- *  - date < 2023-01-01            -> zero reading, status "BEFORE_RECORD_START"
- *  - 2023-01-01 .. 2024-12-31     -> value from historical.json, status "HISTORICAL_SIMULATED"
- *                                    (if the date is missing from the file -> zero, "MISSING_FROM_DATASET")
- *  - date > 2024-12-31            -> zero reading, status "SIMULATED_NO_SENSOR"
+ *  - date found in the register      -> that day's values, status "RECORDED"
+ *                                       (used_kl = 0 that day -> status "RECORDED_ZERO_USE")
+ *  - date before the first entry      -> zeros, status "BEFORE_RECORD_START"
+ *  - date after the last entry        -> zeros, status "NO_RECORD"
+ *  - date inside the range but absent -> zeros, status "MISSING_FROM_REGISTER"
  */
 
 // require() makes the bundler pack the JSON into the function automatically.
-const historical = require("../../public/data/historical.json");
+const register = require("../../public/data/historical.json");
 
-const RECORD_START = "2023-01-01";
-const RECORD_END = "2024-12-31";
-const MAX_RANGE_DAYS = 1100; // keeps responses small on the free tier
+const MAX_RANGE_DAYS = 1500;
+const SOURCE = register.source;
+const NOTE = "Data from uploaded meter reading register (Excel) — not live sensor telemetry.";
 
-// Build a date -> reading lookup once per cold start.
-const byDate = new Map(historical.readings.map((r) => [r.date, r]));
+// Build a date -> row lookup once per cold start.
+const rows = register.readings;
+const byDate = new Map(rows.map((r) => [r.date, r]));
+const RECORD_START = rows[0].date;
+const RECORD_END = rows[rows.length - 1].date;
 
-/** Today's date as YYYY-MM-DD in UTC (Netlify servers run in UTC). */
-function todayUTC() {
-  return new Date().toISOString().slice(0, 10);
+/** Today's date as YYYY-MM-DD in India time (IST), since the register is kept in IST. */
+function todayIST() {
+  return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 /** True if s is a real calendar date in YYYY-MM-DD form. */
@@ -33,24 +39,21 @@ function isValidDate(s) {
 
 /** Build one reading object for a given date, applying the rules above. */
 function getReading(date) {
-  const base = { date, label: "SIMULATED", unit_flow: "L/min", unit_volume: "L" };
+  const empty = { date, meter_reading: 0, used_kl: 0, avg_flow_m3h: 0, unit: "KL" };
 
-  // ISO date strings compare correctly as plain strings.
-  if (date < RECORD_START) {
-    return { ...base, flow_rate: 0, total_volume: 0, status: "BEFORE_RECORD_START" };
-  }
-  if (date > RECORD_END) {
-    return { ...base, flow_rate: 0, total_volume: 0, status: "SIMULATED_NO_SENSOR" };
-  }
+  if (date < RECORD_START) return { ...empty, status: "BEFORE_RECORD_START" };
+  if (date > RECORD_END) return { ...empty, status: "NO_RECORD" };
+
   const row = byDate.get(date);
-  if (!row) {
-    return { ...base, flow_rate: 0, total_volume: 0, status: "MISSING_FROM_DATASET" };
-  }
+  if (!row) return { ...empty, status: "MISSING_FROM_REGISTER" };
+
   return {
-    ...base,
-    flow_rate: row.flow_rate,
-    total_volume: row.total_volume,
-    status: "HISTORICAL_SIMULATED",
+    date,
+    meter_reading: row.meter_reading,                  // cumulative KL (= m³)
+    used_kl: row.used_kl,                              // KL used that day
+    avg_flow_m3h: Math.round((row.used_kl / 24) * 100) / 100, // daily average flow
+    unit: "KL",
+    status: row.used_kl > 0 ? "RECORDED" : "RECORDED_ZERO_USE",
   };
 }
 
@@ -79,9 +82,7 @@ function json(statusCode, body) {
   };
 }
 
-const NOTE = "Simulated data — no physical sensor attached.";
-
 module.exports = {
-  RECORD_START, RECORD_END, MAX_RANGE_DAYS, NOTE,
-  todayUTC, isValidDate, getReading, dateRange, json,
+  RECORD_START, RECORD_END, MAX_RANGE_DAYS, NOTE, SOURCE,
+  todayIST, isValidDate, getReading, dateRange, json,
 };
