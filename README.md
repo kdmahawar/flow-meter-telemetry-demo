@@ -6,7 +6,7 @@ Netlify static site + Netlify Functions showing daily flow meter readings.
 
 - All readings come from `public/data/historical.json`, converted from the Excel file
   **Meter_Reading_KL_1.xlsx** (daily meter register, 2023-01-01 to 2026-12-07).
-- This is **not live sensor telemetry**. The page says so in a badge that is always visible.
+- This is **not live sensor telemetry**. The page names the Excel register as its source.
 - Flow rate shown = that day's KL / 24 (daily average), not an instantaneous reading.
 - Statuses: `RECORDED`, `RECORDED_ZERO_USE` (register shows 0 KL that day),
   `NO_RECORD` (after the last register date), `BEFORE_RECORD_START`, `MISSING_FROM_REGISTER`.
